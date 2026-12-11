@@ -55,20 +55,20 @@ window.GAME_CONFIG = {
     },
     {
       id: 'poulicni_anketa',
-      title: '4. Velká pouliční anketa: Teplice, nebo Zimnice?',
-      description: 'Oslovte co nejvíce kolemjdoucích s anketní otázkou: „Měly by se Teplice v zimě přejmenovat na Zimnice?“ Čím více lidí do ankety zapojíte, tím více bodů redakce získá! Výsledky pečlivě zapište a přiložte důkazy z terénu (fotku čárkovacího archu, krátké hlasovky nebo videa respondentů se souhlasem).',
+      title: '4. Velká pouliční anketa.',
+      description: 'Oslovte co nejvíce kolemjdoucích s anketní otázkou kterou si vymyslíte na kterou se dá odpovědět ANO/NE. Čím více lidí do ankety zapojíte, tím lépe! Výsledky pečlivě zapište.',
       inputs: [
         {
           id: 'anketa_vysledky',
           type: 'multi_text',
           fields: [
+            'Otázka'
             'Celkový počet oslovených lidí',
-            'Počet hlasů PRO „Zimnice“',
-            'Počet hlasů PROTI (zůstat u Teplic)',
+            'Počet odpovědí ANO',
+            'Počet odpovědí NE',
             'Nejzajímavější nebo nejvtipnější odpověď'
           ]
-        },
-        { id: 'anketa_dukazy', type: 'media', label: 'Důkazy z ankety (fotky archu, klipy či hlasovky respondentů)', maxSeconds: 30 }
+        }
       ]
     },
     {
