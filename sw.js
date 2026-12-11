@@ -1,4 +1,4 @@
-const CACHE_NAME = 'city-game-v6';
+const CACHE_NAME = 'city-game-v7';
 const CORE_ASSETS = ['./', './index.html', './app.js', './config.js'];
 
 self.addEventListener('install', (event) => {
@@ -22,6 +22,8 @@ self.addEventListener('activate', (event) => {
 
 self.addEventListener('fetch', (event) => {
   if (event.request.method !== 'GET') return;
+  const reqUrl = new URL(event.request.url);
+  if (reqUrl.origin !== self.location.origin) return;
   event.respondWith(
     caches.open(CACHE_NAME).then(async (cache) => {
       const cached = await cache.match(event.request, { ignoreSearch: true });

@@ -62,7 +62,7 @@ window.GAME_CONFIG = {
           id: 'anketa_vysledky',
           type: 'multi_text',
           fields: [
-            'Otázka'
+            'Otázka',
             'Celkový počet oslovených lidí',
             'Počet odpovědí ANO',
             'Počet odpovědí NE',
