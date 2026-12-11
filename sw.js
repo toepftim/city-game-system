@@ -1,4 +1,4 @@
-const CACHE_NAME = 'city-game-v3';
+const CACHE_NAME = 'city-game-v4';
 const CORE_ASSETS = ['./', './index.html', './app.js', './config.js'];
 
 self.addEventListener('install', (event) => {

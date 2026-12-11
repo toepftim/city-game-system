@@ -1,7 +1,10 @@
 (async function () {
-  // 1. Dynamically load game config (?g=slug -> games/slug.js, default: games/default.js)
+  const CFG = window.APP_CONFIG;
+
+  // 1. Dynamically load game config (?g=slug -> games/slug.js, default: CFG.DEFAULT_GAME)
   const params = new URLSearchParams(window.location.search);
-  const gameSlug = (params.get('g') || 'default').replace(/[^a-zA-Z0-9_-]/g, '');
+  const defaultSlug = (CFG && CFG.DEFAULT_GAME) || 'default';
+  const gameSlug = (params.get('g') || defaultSlug).replace(/[^a-zA-Z0-9_-]/g, '') || 'default';
   const gameScriptPath = `games/${gameSlug}.js`;
 
   await new Promise((resolve, reject) => {
@@ -16,7 +19,6 @@
     throw err;
   });
 
-  const CFG = window.APP_CONFIG;
   const GAME = window.GAME_CONFIG;
 
   // 2. Register Service Worker for offline caching

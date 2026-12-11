@@ -8,15 +8,15 @@ A lightweight, zero-build, reusable Czech web app for outdoor city games (e.g. s
 
 ### 1. URLs
 Once hosted on GitHub Pages (e.g. `https://<user>.github.io/<repo>/`):
-- **Default game (players):** `https://<user>.github.io/<repo>/` (loads `games/default.js`)
+- **Default game (players):** `https://<user>.github.io/<repo>/` (loads `games/<DEFAULT_GAME>.js` from `config.js`)
 - **Specific game (players):** `https://<user>.github.io/<repo>/?g=redakcni-portal` (loads `games/redakcni-portal.js`)
-- **Instructor map & monitoring:** `https://<user>.github.io/<repo>/admin.html?g=redakcni-portal` (or pass `?gameId=<id>` / enter any `gameId` in the header)
+- **Instructor map & monitoring:** `https://<user>.github.io/<repo>/admin.html` (defaults to `DEFAULT_GAME`; also accepts `?g=redakcni-portal`, `?gameId=<id>`, or switching `gameId` in the header)
 
-### 2. Creating a New Game
+### 2. Creating or Switching Games
 1. Copy `games/default.js` to `games/<new-slug>.js` (lowercase letters, digits, `-`, `_`).
 2. Set a **unique `gameId`** inside `window.GAME_CONFIG` — both browser storage and Google Drive/Apps Script use `gameId` to separate games.
 3. Edit `title`, `icon`, `story`, optional `texts`, and `tasks`.
-4. Share the link `?g=<new-slug>` (e.g. as a QR code at the start).
+4. Either share `?g=<new-slug>` (e.g. as a QR code at the start) **or** set `DEFAULT_GAME: '<new-slug>'` in `config.js` (and bump `CACHE_NAME` in `sw.js`) so the clean root URL opens the new game directly.
 
 #### Supported Task Input Types (`GAME_CONFIG.tasks[].inputs[]`)
 | `type` | Options | Behavior |
@@ -28,7 +28,8 @@ Once hosted on GitHub Pages (e.g. `https://<user>.github.io/<repo>/`):
 | `'media'` | `id`, `label`, `maxSeconds?` | Shows both **📸 Přidat fotku** and **🎥 Přidat video** buttons for an unlimited mix of photos and videos. |
 
 ### 3. Global Configuration (`config.js`)
-Edit `window.APP_CONFIG` in `config.js` to point `APPS_SCRIPT_URL` to your deployed Google Apps Script Web App (`.../exec`) and tune ping interval or media compression defaults:
+Edit `window.APP_CONFIG` in `config.js` to point `APPS_SCRIPT_URL` to your deployed Google Apps Script Web App (`.../exec`), choose the default game, and tune ping interval or media compression defaults:
+- `DEFAULT_GAME`: `'default'` (filename slug in `games/<slug>.js` loaded when no `?g=` parameter is present)
 - `PING_INTERVAL_MS`: `5 * 60 * 1000` (5 minutes)
 - `PHOTO_MAX_WIDTH`: `1280`, `PHOTO_JPEG_QUALITY`: `0.75`
 - `VIDEO_BITRATE`: `1000000` (1 Mbps, ~7.5 MB/min), `DEFAULT_VIDEO_MAX_SEC`: `45`

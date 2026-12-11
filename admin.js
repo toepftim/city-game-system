@@ -128,15 +128,14 @@
     }
 
     if (!activeGameId) {
-      const savedId = localStorage.getItem(LS_GAME_ID_KEY);
-      if (savedId) {
-        activeGameId = savedId;
+      const defaultSlug = ((CFG && CFG.DEFAULT_GAME) || 'default').replace(/[^a-zA-Z0-9_-]/g, '') || 'default';
+      const defaultCfg = await tryLoadGameConfig(defaultSlug);
+      if (defaultCfg) {
+        applyGameBranding(defaultCfg);
+        activeGameId = defaultCfg.gameId || '';
       } else {
-        const defaultCfg = await tryLoadGameConfig('default');
-        if (defaultCfg) {
-          applyGameBranding(defaultCfg);
-          activeGameId = defaultCfg.gameId || '';
-        }
+        const savedId = localStorage.getItem(LS_GAME_ID_KEY);
+        if (savedId) activeGameId = savedId;
       }
     }
 
