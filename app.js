@@ -356,7 +356,65 @@
         const block = document.createElement('div');
         block.className = 'input-block';
 
-        if (inp.type === 'text') {
+        if (inp.type === 'text' && inp.multiple) {
+          const rawVal = taskState[inp.id];
+          const initialVals = Array.isArray(rawVal)
+            ? (rawVal.length ? rawVal : [''])
+            : (rawVal ? [String(rawVal)] : ['']);
+
+          block.innerHTML = `
+            <label>${escapeHtml(inp.label || 'Odpověď')}</label>
+            <div class="dynamic-text-list"></div>
+            <button type="button" class="secondary small" data-action="add-text-row" style="margin-top:8px;">
+              ${escapeHtml(inp.addLabel || '+ Přidat další')}
+            </button>
+          `;
+
+          const listEl = block.querySelector('.dynamic-text-list');
+          const addBtn = block.querySelector('button[data-action="add-text-row"]');
+
+          const syncDraft = () => {
+            const vals = Array.from(listEl.querySelectorAll('input')).map(el => el.value);
+            savedAnswers[task.id] = { ...(savedAnswers[task.id] || {}), [inp.id]: vals };
+            localStorage.setItem(LS_ANSWERS_KEY, JSON.stringify(savedAnswers));
+          };
+
+          const updateRemoveButtons = () => {
+            const rows = listEl.querySelectorAll('.dynamic-text-row');
+            rows.forEach(r => {
+              const rmBtn = r.querySelector('button[data-action="remove-text-row"]');
+              if (rmBtn) rmBtn.classList.toggle('hidden', rows.length <= 1);
+            });
+          };
+
+          const appendRow = (value = '', focusNew = false) => {
+            const row = document.createElement('div');
+            row.className = 'dynamic-text-row';
+            row.innerHTML = `
+              <input type="text" placeholder="${escapeHtml(inp.placeholder || '')}" value="${escapeHtml(value)}" />
+              <button type="button" class="danger small" data-action="remove-text-row" title="Odebrat">✕</button>
+            `;
+            const inputEl = row.querySelector('input');
+            const rmBtn = row.querySelector('button[data-action="remove-text-row"]');
+            inputEl.addEventListener('input', syncDraft);
+            rmBtn.addEventListener('click', () => {
+              row.remove();
+              updateRemoveButtons();
+              syncDraft();
+            });
+            listEl.appendChild(row);
+            updateRemoveButtons();
+            if (focusNew) inputEl.focus();
+          };
+
+          initialVals.forEach(v => appendRow(v, false));
+          addBtn.addEventListener('click', () => {
+            appendRow('', true);
+            syncDraft();
+          });
+
+          textInputs.push({ inp, listEl });
+        } else if (inp.type === 'text') {
           const val = taskState[inp.id] || '';
           block.innerHTML = `
             <label>${escapeHtml(inp.label || 'Odpověď')}</label>
@@ -463,7 +521,20 @@
           const summaryParts = [];
 
           textInputs.forEach(item => {
-            if (item.inp.type === 'text') {
+            if (item.inp.type === 'text' && item.inp.multiple) {
+              const vals = Array.from(item.listEl.querySelectorAll('input'))
+                .map(el => el.value.trim())
+                .filter(Boolean);
+              newState[item.inp.id] = vals.length ? vals : [''];
+              const baseLabel = item.inp.label || item.inp.id;
+              if (vals.length) {
+                vals.forEach((v, idx) => {
+                  summaryParts.push(`${baseLabel} #${idx + 1}: ${v}`);
+                });
+              } else {
+                summaryParts.push(`${baseLabel}: `);
+              }
+            } else if (item.inp.type === 'text') {
               const v = item.el.value.trim();
               newState[item.inp.id] = v;
               summaryParts.push(`${item.inp.label || item.inp.id}: ${v}`);

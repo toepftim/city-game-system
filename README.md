@@ -21,7 +21,7 @@ Once hosted on GitHub Pages (e.g. `https://<user>.github.io/<repo>/`):
 #### Supported Task Input Types (`GAME_CONFIG.tasks[].inputs[]`)
 | `type` | Options | Behavior |
 | :--- | :--- | :--- |
-| `'text'` | `id`, `label`, `placeholder` | Single text input, sent via `submit_text` (or queued offline). |
+| `'text'` | `id`, `label`, `placeholder`, `multiple?: true`, `addLabel?` | Single text input (`multiple: true` allows dynamically adding/removing unlimited text entries), sent via `submit_text` (or queued offline). |
 | `'multi_text'` | `id`, `fields: [label1, label2, ...]` | Multiple labeled text inputs combined into one text submission. |
 | `'photo'` | `id`, `label`, `multiple?: true` | In-app compressed JPEG photo stored in IndexedDB (`multiple: true` allows unlimited photos). |
 | `'video'` | `id`, `label`, `maxSeconds?`, `multiple?: true` | In-app low-bitrate video (`MediaRecorder`) stored in IndexedDB (`multiple: true` allows unlimited clips). |
