@@ -1,0 +1,353 @@
+<!DOCTYPE html>
+<html lang="cs">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no" />
+  <meta name="theme-color" content="#1e293b" />
+  <title>Městská hra</title>
+  <style>
+    :root {
+      --bg: #f8fafc;
+      --card: #ffffff;
+      --primary: #2563eb;
+      --primary-dark: #1d4ed8;
+      --success: #16a34a;
+      --warning: #d97706;
+      --danger: #dc2626;
+      --text: #0f172a;
+      --muted: #64748b;
+      --border: #e2e8f0;
+    }
+    * { box-sizing: border-box; }
+    body {
+      margin: 0;
+      font-family: system-ui, -apple-system, sans-serif;
+      background: var(--bg);
+      color: var(--text);
+      padding-bottom: 92px;
+      line-height: 1.45;
+    }
+    header {
+      background: #1e293b;
+      color: #fff;
+      padding: 14px 16px;
+      position: sticky;
+      top: 0;
+      z-index: 20;
+      display: flex;
+      justify-content: space-between;
+      align-items: center;
+      gap: 10px;
+    }
+    header h1 { font-size: 1.1rem; margin: 0; display: flex; align-items: center; gap: 8px; }
+    .badge {
+      font-size: 0.75rem;
+      padding: 3px 8px;
+      border-radius: 999px;
+      background: rgba(255,255,255,0.15);
+      white-space: nowrap;
+    }
+    .container { max-width: 640px; margin: 0 auto; padding: 14px; }
+    .card {
+      background: var(--card);
+      border: 1px solid var(--border);
+      border-radius: 12px;
+      padding: 16px;
+      margin-bottom: 14px;
+      box-shadow: 0 1px 2px rgba(0,0,0,0.04);
+    }
+    .story { background: #eff6ff; border-color: #bfdbfe; color: #1e3a8a; }
+    .status-bar {
+      display: flex;
+      flex-wrap: wrap;
+      gap: 8px;
+      justify-content: space-between;
+      align-items: center;
+      font-size: 0.85rem;
+      color: var(--muted);
+    }
+    label { display: block; font-weight: 600; font-size: 0.9rem; margin: 10px 0 4px; }
+    input[type="text"], input[type="password"], input[type="tel"], textarea {
+      width: 100%;
+      padding: 10px 12px;
+      border: 1px solid var(--border);
+      border-radius: 8px;
+      font-size: 1rem;
+      font-family: inherit;
+    }
+    button {
+      background: var(--primary);
+      color: #fff;
+      border: none;
+      border-radius: 8px;
+      padding: 10px 14px;
+      font-size: 0.95rem;
+      font-weight: 600;
+      cursor: pointer;
+      display: inline-flex;
+      align-items: center;
+      justify-content: center;
+      gap: 6px;
+    }
+    button:disabled { opacity: 0.5; cursor: not-allowed; }
+    button.secondary { background: #e2e8f0; color: var(--text); }
+    button.success { background: var(--success); }
+    button.danger { background: var(--danger); }
+    button.small { padding: 6px 10px; font-size: 0.82rem; }
+    .tabs { display: flex; gap: 8px; margin-bottom: 12px; }
+    .tabs button { flex: 1; background: #e2e8f0; color: var(--text); }
+    .tabs button.active { background: var(--primary); color: #fff; }
+    .task-header { display: flex; justify-content: space-between; align-items: flex-start; gap: 8px; }
+    .task-title { margin: 0 0 6px; font-size: 1.05rem; }
+    .task-done-pill {
+      font-size: 0.75rem;
+      background: #dcfce7;
+      color: #166534;
+      padding: 2px 8px;
+      border-radius: 999px;
+      font-weight: 600;
+    }
+    .input-block {
+      margin-top: 12px;
+      padding-top: 10px;
+      border-top: 1px dashed var(--border);
+    }
+    .media-preview {
+      margin-top: 8px;
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      background: #f1f5f9;
+      padding: 8px 10px;
+      border-radius: 8px;
+      font-size: 0.85rem;
+      gap: 8px;
+    }
+    .media-preview.media-preview-audio {
+      flex-direction: column;
+      align-items: stretch;
+    }
+    .media-preview-row {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      gap: 8px;
+      width: 100%;
+    }
+    .media-preview img { width: 48px; height: 48px; object-fit: cover; border-radius: 6px; }
+    .media-preview audio {
+      width: 100%;
+      height: 36px;
+      margin-top: 6px;
+    }
+    .bottom-bar {
+      position: fixed;
+      bottom: 0;
+      left: 0;
+      right: 0;
+      background: #ffffff;
+      border-top: 1px solid var(--border);
+      padding: 10px 16px;
+      display: flex;
+      justify-content: space-between;
+      align-items: center;
+      gap: 10px;
+      z-index: 25;
+      box-shadow: 0 -2px 10px rgba(0,0,0,0.06);
+    }
+    dialog {
+      border: none;
+      border-radius: 14px;
+      padding: 18px;
+      max-width: 480px;
+      width: calc(100% - 24px);
+      box-shadow: 0 20px 25px -5px rgba(0,0,0,0.25);
+    }
+    dialog::backdrop { background: rgba(15, 23, 42, 0.7); }
+    video#cameraStream {
+      width: 100%;
+      max-height: 55vh;
+      background: #000;
+      border-radius: 10px;
+      object-fit: cover;
+    }
+    .audio-recorder-box {
+      background: #f1f5f9;
+      border: 1px solid var(--border);
+      border-radius: 10px;
+      padding: 22px 16px;
+      text-align: center;
+      transition: border-color 0.2s, background 0.2s;
+    }
+    .audio-recorder-box.recording {
+      background: #fef2f2;
+      border-color: #fecaca;
+    }
+    .audio-mic-icon {
+      font-size: 2.5rem;
+      line-height: 1;
+      margin-bottom: 8px;
+    }
+    .audio-status-text {
+      font-size: 0.9rem;
+      color: var(--muted);
+      margin: 0 0 12px;
+      font-weight: 600;
+    }
+    .audio-recorder-box.recording .audio-status-text {
+      color: var(--danger);
+    }
+    .audio-level-track {
+      width: 100%;
+      height: 10px;
+      background: #e2e8f0;
+      border-radius: 999px;
+      overflow: hidden;
+    }
+    .audio-level-bar {
+      height: 100%;
+      width: 0%;
+      background: var(--primary);
+      border-radius: 999px;
+      transition: width 0.06s linear;
+    }
+    .audio-recorder-box.recording .audio-level-bar {
+      background: var(--danger);
+    }
+    .progress-wrap {
+      width: 100%;
+      background: #e2e8f0;
+      border-radius: 999px;
+      height: 10px;
+      overflow: hidden;
+      margin: 10px 0;
+    }
+    .progress-bar {
+      height: 100%;
+      background: var(--success);
+      width: 0%;
+      transition: width 0.2s;
+    }
+    .hidden { display: none !important; }
+  </style>
+</head>
+<body>
+
+<header>
+  <h1><span id="gameIcon">🧭</span> <span id="gameTitle">Načítání hry...</span></h1>
+  <span id="offlineBadge" class="badge">⏳ Načítám</span>
+</header>
+
+<div class="container">
+  <!-- AUTH VIEW -->
+  <section id="authSection" class="card hidden">
+    <p id="loginHintText" style="margin-top:0; color:var(--muted); font-size:0.92rem;"></p>
+    <div class="tabs">
+      <button id="tabRegister" class="active" type="button">Nový tým</button>
+      <button id="tabLogin" type="button">Přihlásit existující tým</button>
+    </div>
+
+    <form id="registerForm">
+      <label for="regTeamName">Název týmu *</label>
+      <input id="regTeamName" type="text" required placeholder="Např. Rychlé šípy" />
+
+      <label for="regMembers">Členové týmu</label>
+      <input id="regMembers" type="text" placeholder="Jana, Petr, Tomáš" />
+
+      <label for="regPhone">Kontaktní telefon na tým *</label>
+      <input id="regPhone" type="tel" required placeholder="+420 777 123 456" />
+
+      <label for="regLogin">Přihlašovací jméno (login) *</label>
+      <input id="regLogin" type="text" required placeholder="rychlesipy" autocomplete="username" />
+
+      <label for="regPassword">Heslo (pro případ výměny mobilu)</label>
+      <input id="regPassword" type="text" placeholder="tajneheslo" />
+
+      <button type="submit" style="width:100%; margin-top:14px;">Zaregistrovat tým a začít</button>
+    </form>
+
+    <form id="loginForm" class="hidden">
+      <label for="loginUser">Přihlašovací jméno (login) *</label>
+      <input id="loginUser" type="text" required autocomplete="username" />
+
+      <label for="loginPass">Heslo</label>
+      <input id="loginPass" type="password" autocomplete="current-password" />
+
+      <button type="submit" style="width:100%; margin-top:14px;">Přihlásit se k týmu</button>
+    </form>
+    <p id="authError" style="color:var(--danger); font-weight:600; margin-bottom:0;"></p>
+  </section>
+
+  <!-- GAME VIEW -->
+  <section id="gameSection" class="hidden">
+    <div class="card">
+      <div class="status-bar">
+        <div>
+          <strong id="teamNameDisplay"></strong>
+          <button id="btnLogout" class="secondary small" type="button">Odhlásit</button>
+        </div>
+      </div>
+    </div>
+
+    <div id="storyCard" class="card story"></div>
+    <div id="tasksContainer"></div>
+  </section>
+</div>
+
+<!-- STICKY UPLOAD BAR -->
+<div id="bottomBar" class="bottom-bar hidden">
+  <div>
+    <strong id="queueSummaryText">0 souborů k odeslání</strong><br />
+    <span id="queueSizeText" style="font-size:0.82rem; color:var(--muted);">Vše uloženo lokálně v mobilu</span>
+  </div>
+  <button id="btnOpenUploadModal" class="success" type="button" disabled>Odeslat média</button>
+</div>
+
+<!-- IN-APP CAMERA / VIDEO / AUDIO MODAL -->
+<dialog id="cameraDialog">
+  <h3 id="cameraModalTitle" style="margin:0 0 10px;">Pořídit záznam</h3>
+  <video id="cameraStream" autoplay playsinline muted></video>
+  <div id="audioVisualizerWrap" class="audio-recorder-box hidden">
+    <div class="audio-mic-icon">🎙️</div>
+    <p id="audioStatusText" class="audio-status-text">Mikrofon je připraven</p>
+    <div class="audio-level-track">
+      <div id="audioLevelBar" class="audio-level-bar"></div>
+    </div>
+  </div>
+  <p id="recordTimer" class="hidden" style="color:var(--danger); font-weight:700; text-align:center; margin:8px 0;">
+    ● Nahrávání: 00:00
+  </p>
+  <div style="display:flex; gap:8px; margin-top:12px;">
+    <button id="btnCaptureAction" type="button" style="flex:2;">📸 Vyfotit</button>
+    <button id="btnCloseCamera" class="secondary" type="button" style="flex:1;">Zrušit</button>
+  </div>
+  <!-- Fallback if browser blocks live getUserMedia -->
+  <div id="fallbackUploadWrap" class="hidden" style="margin-top:12px; border-top:1px solid var(--border); padding-top:10px;">
+    <p id="fallbackUploadText" style="font-size:0.85rem; color:var(--muted); margin:0 0 6px;">
+      Přímý náhled kamery není v tomto prohlížeči dostupný. Použijte systémový fotoaparát:
+    </p>
+    <input id="fallbackFileInput" type="file" />
+  </div>
+</dialog>
+
+<!-- DATA USAGE WARNING & UPLOAD MODAL -->
+<dialog id="uploadDialog">
+  <h3 style="margin-top:0;">⚠️ Upozornění na spotřebu dat</h3>
+  <p id="uploadConfirmMessage"></p>
+  <p id="uploadHintNote" style="font-size:0.85rem; color:var(--muted);"></p>
+
+  <div id="uploadProgressArea" class="hidden">
+    <div class="progress-wrap"><div id="uploadProgressBar" class="progress-bar"></div></div>
+    <p id="uploadProgressStatus" style="font-size:0.88rem; margin:4px 0;"></p>
+  </div>
+
+  <div id="uploadDialogActions" style="display:flex; gap:8px; margin-top:14px;">
+    <button id="btnConfirmUpload" class="success" type="button" style="flex:2;">Ano, odeslat nyní</button>
+    <button id="btnCancelUpload" class="secondary" type="button" style="flex:1;">Zrušit</button>
+  </div>
+</dialog>
+
+<script src="config.js"></script>
+<script src="app.js"></script>
+</body>
+</html>

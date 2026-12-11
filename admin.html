@@ -1,0 +1,630 @@
+<!DOCTYPE html>
+<html lang="cs">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <meta name="theme-color" content="#1e293b" />
+  <title>Administrace – Městská hra</title>
+  <link
+    rel="stylesheet"
+    href="https://unpkg.com/leaflet@1.9.4/dist/leaflet.css"
+    integrity="sha256-p4NxAoJBhIIN+hmNHrzRCf9tD/miZyoHS5obTRR9BMY="
+    crossorigin=""
+  />
+  <style>
+    :root {
+      --bg: #f8fafc;
+      --card: #ffffff;
+      --header: #1e293b;
+      --primary: #2563eb;
+      --primary-dark: #1d4ed8;
+      --success: #16a34a;
+      --warning: #d97706;
+      --danger: #dc2626;
+      --text: #0f172a;
+      --muted: #64748b;
+      --border: #e2e8f0;
+    }
+
+    * { box-sizing: border-box; }
+
+    html, body {
+      margin: 0;
+      padding: 0;
+      height: 100%;
+      font-family: system-ui, -apple-system, sans-serif;
+      background: var(--bg);
+      color: var(--text);
+      line-height: 1.4;
+    }
+
+    body {
+      display: flex;
+      flex-direction: column;
+      overflow: hidden;
+    }
+
+    header {
+      background: var(--header);
+      color: #fff;
+      padding: 10px 14px;
+      display: flex;
+      flex-wrap: wrap;
+      align-items: center;
+      justify-content: space-between;
+      gap: 10px;
+      z-index: 30;
+      flex-shrink: 0;
+      box-shadow: 0 2px 6px rgba(0, 0, 0, 0.15);
+    }
+
+    .header-brand {
+      display: flex;
+      align-items: center;
+      gap: 8px;
+      min-width: 0;
+    }
+
+    .header-brand h1 {
+      font-size: 1.05rem;
+      margin: 0;
+      white-space: nowrap;
+      overflow: hidden;
+      text-overflow: ellipsis;
+    }
+
+    .header-controls {
+      display: flex;
+      flex-wrap: wrap;
+      align-items: center;
+      gap: 8px;
+    }
+
+    .game-picker {
+      display: flex;
+      align-items: center;
+      gap: 6px;
+    }
+
+    .game-picker input {
+      padding: 6px 10px;
+      border-radius: 7px;
+      border: 1px solid rgba(255, 255, 255, 0.22);
+      background: rgba(255, 255, 255, 0.12);
+      color: #fff;
+      font-size: 0.88rem;
+      width: 170px;
+    }
+
+    .game-picker input::placeholder { color: rgba(255, 255, 255, 0.65); }
+
+    header select {
+      padding: 6px 8px;
+      border-radius: 7px;
+      border: 1px solid rgba(255, 255, 255, 0.22);
+      background: rgba(255, 255, 255, 0.12);
+      color: #fff;
+      font-size: 0.85rem;
+      cursor: pointer;
+    }
+
+    header select option { color: var(--text); background: #fff; }
+
+    button {
+      background: var(--primary);
+      color: #fff;
+      border: none;
+      border-radius: 7px;
+      padding: 7px 12px;
+      font-size: 0.86rem;
+      font-weight: 600;
+      cursor: pointer;
+      display: inline-flex;
+      align-items: center;
+      justify-content: center;
+      gap: 5px;
+      white-space: nowrap;
+    }
+
+    button:hover:not(:disabled) { filter: brightness(0.95); }
+    button:disabled { opacity: 0.5; cursor: not-allowed; }
+    button.secondary { background: #e2e8f0; color: var(--text); }
+    button.ghost-light {
+      background: rgba(255, 255, 255, 0.15);
+      color: #fff;
+    }
+    button.small { padding: 5px 9px; font-size: 0.8rem; }
+
+    .status-pill {
+      font-size: 0.78rem;
+      padding: 4px 9px;
+      border-radius: 999px;
+      background: rgba(255, 255, 255, 0.15);
+      color: #e2e8f0;
+      white-space: nowrap;
+    }
+
+    .status-pill.error {
+      background: rgba(220, 38, 38, 0.35);
+      color: #fecaca;
+    }
+
+    /* Mobile view tabs */
+    .mobile-tabs {
+      display: none;
+      background: #fff;
+      border-bottom: 1px solid var(--border);
+      padding: 6px 10px;
+      gap: 8px;
+      flex-shrink: 0;
+    }
+
+    .mobile-tabs button {
+      flex: 1;
+      background: #e2e8f0;
+      color: var(--text);
+    }
+
+    .mobile-tabs button.active {
+      background: var(--primary);
+      color: #fff;
+    }
+
+    /* Split workspace */
+    .workspace {
+      flex: 1;
+      display: flex;
+      min-height: 0;
+      position: relative;
+    }
+
+    .sidebar {
+      width: 390px;
+      max-width: 100%;
+      background: var(--bg);
+      border-right: 1px solid var(--border);
+      display: flex;
+      flex-direction: column;
+      min-height: 0;
+      flex-shrink: 0;
+    }
+
+    .sidebar-scroll {
+      flex: 1;
+      overflow-y: auto;
+      padding: 12px;
+    }
+
+    .map-pane {
+      flex: 1;
+      position: relative;
+      min-width: 0;
+      min-height: 0;
+    }
+
+    #map {
+      width: 100%;
+      height: 100%;
+    }
+
+    .summary-bar {
+      display: flex;
+      justify-content: space-between;
+      align-items: center;
+      gap: 8px;
+      flex-wrap: wrap;
+      margin-bottom: 10px;
+      font-size: 0.84rem;
+      color: var(--muted);
+    }
+
+    .card {
+      background: var(--card);
+      border: 1px solid var(--border);
+      border-radius: 10px;
+      padding: 12px;
+      margin-bottom: 10px;
+      box-shadow: 0 1px 2px rgba(0, 0, 0, 0.03);
+    }
+
+    .team-card {
+      cursor: pointer;
+      transition: border-color 0.15s, box-shadow 0.15s;
+    }
+
+    .team-card:hover {
+      border-color: #94a3b8;
+      box-shadow: 0 2px 6px rgba(15, 23, 42, 0.07);
+    }
+
+    .team-card-top {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      gap: 8px;
+      margin-bottom: 6px;
+    }
+
+    .team-name-wrap {
+      display: flex;
+      align-items: center;
+      gap: 8px;
+      min-width: 0;
+    }
+
+    .color-dot {
+      width: 12px;
+      height: 12px;
+      border-radius: 50%;
+      flex-shrink: 0;
+      border: 2px solid rgba(0, 0, 0, 0.12);
+    }
+
+    .team-name {
+      font-weight: 700;
+      font-size: 0.96rem;
+      overflow: hidden;
+      text-overflow: ellipsis;
+      white-space: nowrap;
+    }
+
+    .badge {
+      font-size: 0.74rem;
+      font-weight: 600;
+      padding: 2px 8px;
+      border-radius: 999px;
+      white-space: nowrap;
+    }
+
+    .badge-fresh { background: #dcfce7; color: #166534; }
+    .badge-delayed { background: #fef3c7; color: #92400e; }
+    .badge-stale { background: #fee2e2; color: #991b1b; }
+    .badge-none { background: #e2e8f0; color: #475569; }
+    .badge-low-bat { background: #fee2e2; color: #b91c1c; }
+
+    .team-meta {
+      display: flex;
+      flex-wrap: wrap;
+      align-items: center;
+      gap: 8px 12px;
+      font-size: 0.82rem;
+      color: var(--muted);
+      margin-bottom: 8px;
+    }
+
+    .team-card-actions {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      gap: 8px;
+      padding-top: 8px;
+      border-top: 1px dashed var(--border);
+      font-size: 0.82rem;
+    }
+
+    .phone-link {
+      color: var(--primary);
+      text-decoration: none;
+      font-weight: 600;
+    }
+
+    .phone-link:hover { text-decoration: underline; }
+
+    .toggle-label {
+      display: inline-flex;
+      align-items: center;
+      gap: 5px;
+      cursor: pointer;
+      user-select: none;
+      font-weight: 600;
+      color: var(--text);
+    }
+
+    .detail-header {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      gap: 8px;
+      padding: 10px 12px;
+      background: #fff;
+      border-bottom: 1px solid var(--border);
+      flex-shrink: 0;
+    }
+
+    .info-grid {
+      display: grid;
+      grid-template-columns: auto 1fr;
+      gap: 5px 10px;
+      font-size: 0.85rem;
+      margin-bottom: 10px;
+    }
+
+    .info-label {
+      color: var(--muted);
+      font-weight: 600;
+    }
+
+    .detail-actions {
+      display: flex;
+      flex-wrap: wrap;
+      gap: 6px;
+      margin-top: 8px;
+    }
+
+    .layer-toggles {
+      display: flex;
+      flex-direction: column;
+      gap: 6px;
+      font-size: 0.85rem;
+    }
+
+    .filter-pills {
+      display: flex;
+      flex-wrap: wrap;
+      gap: 6px;
+      margin-bottom: 10px;
+    }
+
+    .filter-pills button {
+      background: #e2e8f0;
+      color: var(--text);
+      padding: 4px 10px;
+      font-size: 0.78rem;
+      border-radius: 999px;
+    }
+
+    .filter-pills button.active {
+      background: var(--primary);
+      color: #fff;
+    }
+
+    .submission-item {
+      border: 1px solid var(--border);
+      border-radius: 8px;
+      padding: 10px;
+      margin-bottom: 8px;
+      background: #fff;
+    }
+
+    .submission-top {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      gap: 6px;
+      margin-bottom: 5px;
+    }
+
+    .sub-type-pill {
+      font-size: 0.72rem;
+      font-weight: 700;
+      padding: 2px 7px;
+      border-radius: 6px;
+      background: #eff6ff;
+      color: #1d4ed8;
+    }
+
+    .sub-type-pill.FOTO { background: #ecfdf5; color: #047857; }
+    .sub-type-pill.VIDEO { background: #fdf2f8; color: #be185d; }
+    .sub-type-pill.AUDIO { background: #fef3c7; color: #b45309; }
+
+    .submission-task {
+      font-weight: 700;
+      font-size: 0.88rem;
+      margin-bottom: 4px;
+    }
+
+    .submission-content {
+      font-size: 0.86rem;
+      white-space: pre-wrap;
+      word-break: break-word;
+      color: var(--text);
+    }
+
+    .submission-footer {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      gap: 8px;
+      margin-top: 8px;
+      font-size: 0.78rem;
+      color: var(--muted);
+    }
+
+    .empty-state {
+      text-align: center;
+      padding: 28px 14px;
+      color: var(--muted);
+      font-size: 0.9rem;
+    }
+
+    .error-banner {
+      background: #fef2f2;
+      border: 1px solid #fecaca;
+      color: #991b1b;
+      padding: 10px 12px;
+      border-radius: 8px;
+      font-size: 0.85rem;
+      margin-bottom: 10px;
+    }
+
+    /* Custom Leaflet marker */
+    .team-marker-wrap {
+      display: flex;
+      flex-direction: column;
+      align-items: center;
+      transform: translate(-50%, -100%);
+    }
+
+    .team-marker-label {
+      background: #fff;
+      color: var(--text);
+      font-weight: 700;
+      font-size: 0.76rem;
+      padding: 2px 7px;
+      border-radius: 999px;
+      border: 2px solid #2563eb;
+      box-shadow: 0 2px 6px rgba(0, 0, 0, 0.25);
+      white-space: nowrap;
+      margin-bottom: 3px;
+    }
+
+    .team-marker-dot {
+      width: 16px;
+      height: 16px;
+      border-radius: 50%;
+      border: 3px solid #fff;
+      box-shadow: 0 1px 5px rgba(0, 0, 0, 0.4);
+    }
+
+    .team-marker-stale .team-marker-dot {
+      outline: 2px solid #dc2626;
+    }
+
+    .sub-pin {
+      width: 26px;
+      height: 26px;
+      border-radius: 50%;
+      background: #fff;
+      border: 2px solid #334155;
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      font-size: 0.85rem;
+      box-shadow: 0 2px 5px rgba(0, 0, 0, 0.3);
+    }
+
+    .hidden { display: none !important; }
+
+    @media (max-width: 860px) {
+      .mobile-tabs { display: flex; }
+
+      .sidebar {
+        width: 100%;
+        border-right: none;
+      }
+
+      .workspace[data-mobile-view="map"] .sidebar { display: none; }
+      .workspace[data-mobile-view="list"] .map-pane { display: none; }
+
+      .game-picker input { width: 135px; }
+    }
+  </style>
+</head>
+<body>
+
+<header>
+  <div class="header-brand">
+    <span id="gameIcon">🗺️</span>
+    <h1 id="gameTitle">Administrace hry</h1>
+  </div>
+
+  <div class="header-controls">
+    <form id="gameIdForm" class="game-picker">
+      <input id="gameIdInput" type="text" placeholder="ID hry (gameId)" aria-label="ID hry" />
+      <button type="submit" class="small">Načíst</button>
+    </form>
+
+    <select id="pollIntervalSelect" title="Automatické obnovování polohy">
+      <option value="30000" selected>Obnovit: 30 s</option>
+      <option value="60000">Obnovit: 60 s</option>
+      <option value="120000">Obnovit: 2 min</option>
+      <option value="0">Ručně</option>
+    </select>
+
+    <button id="btnRefresh" type="button" class="ghost-light small">🔄 Obnovit</button>
+    <button id="btnFitAll" type="button" class="ghost-light small">🗺️ Všechny týmy</button>
+    <span id="lastUpdateBadge" class="status-pill">Načítám…</span>
+  </div>
+</header>
+
+<div class="mobile-tabs">
+  <button id="tabMobileList" class="active" type="button">👥 Týmy a detail</button>
+  <button id="tabMobileMap" type="button">🗺️ Mapa</button>
+</div>
+
+<div id="workspace" class="workspace" data-mobile-view="list">
+  <aside class="sidebar">
+    <!-- TEAM LIST VIEW -->
+    <div id="teamListView" class="sidebar-scroll">
+      <div id="errorBanner" class="error-banner hidden"></div>
+
+      <div class="summary-bar">
+        <span id="teamsSummaryText">Načítání týmů…</span>
+        <div style="display:flex; gap:6px;">
+          <button id="btnShowAllTrajectories" type="button" class="secondary small">Všechny trasy</button>
+          <button id="btnHideAllTrajectories" type="button" class="secondary small hidden">Skrýt trasy</button>
+        </div>
+      </div>
+
+      <div id="teamListContainer"></div>
+    </div>
+
+    <!-- TEAM DETAIL VIEW -->
+    <div id="teamDetailView" class="hidden" style="display:flex; flex-direction:column; height:100%; min-height:0;">
+      <div class="detail-header">
+        <button id="btnBackToList" type="button" class="secondary small">← Týmy</button>
+        <div class="team-name-wrap" style="flex:1; justify-content:center;">
+          <span id="detailColorDot" class="color-dot"></span>
+          <strong id="detailTeamName" class="team-name"></strong>
+        </div>
+        <button id="btnRefreshDetail" type="button" class="secondary small" title="Obnovit trasu a záznamy">🔄</button>
+      </div>
+
+      <div class="sidebar-scroll">
+        <div id="detailErrorBanner" class="error-banner hidden"></div>
+
+        <div class="card">
+          <div id="detailInfoGrid" class="info-grid"></div>
+          <div class="detail-actions">
+            <button id="btnFocusTeam" type="button" class="small">📍 Zaměřit na mapě</button>
+            <button id="btnExportGpx" type="button" class="secondary small" disabled>📥 Export GPX</button>
+          </div>
+        </div>
+
+        <div class="card">
+          <strong style="display:block; margin-bottom:8px; font-size:0.9rem;">Vrstvy týmu na mapě</strong>
+          <div class="layer-toggles">
+            <label class="toggle-label">
+              <input id="chkShowPolyline" type="checkbox" checked />
+              <span id="lblShowPolyline">Zobrazit trasu (0 bodů)</span>
+            </label>
+            <label class="toggle-label">
+              <input id="chkShowPingDots" type="checkbox" />
+              <span>Zobrazit jednotlivé GPS body</span>
+            </label>
+            <label class="toggle-label">
+              <input id="chkShowSubPins" type="checkbox" checked />
+              <span id="lblShowSubPins">Zobrazit body odevzdání (0)</span>
+            </label>
+          </div>
+        </div>
+
+        <div class="card" style="background:transparent; border:none; padding:0; box-shadow:none;">
+          <strong style="display:block; margin-bottom:8px; font-size:0.92rem;">Odevzdané záznamy</strong>
+          <div id="submissionFilters" class="filter-pills">
+            <button type="button" data-filter="ALL" class="active">Vše</button>
+            <button type="button" data-filter="TEXT">📝 Text</button>
+            <button type="button" data-filter="FOTO">📸 Foto</button>
+            <button type="button" data-filter="VIDEO">🎥 Video</button>
+            <button type="button" data-filter="AUDIO">🎙️ Audio</button>
+          </div>
+          <div id="submissionsList"></div>
+        </div>
+      </div>
+    </div>
+  </aside>
+
+  <main class="map-pane">
+    <div id="map"></div>
+  </main>
+</div>
+
+<script
+  src="https://unpkg.com/leaflet@1.9.4/dist/leaflet.js"
+  integrity="sha256-20nQCchB9co0qIjJZRGuk2/Z9VM+kNiyxNV1lvTlZBo="
+  crossorigin=""
+></script>
+<script src="config.js"></script>
+<script src="admin.js"></script>
+</body>
+</html>
