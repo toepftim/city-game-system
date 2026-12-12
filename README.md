@@ -23,9 +23,10 @@ Once hosted on GitHub Pages (e.g. `https://<user>.github.io/<repo>/`):
 | :--- | :--- | :--- |
 | `'text'` | `id`, `label`, `placeholder`, `multiple?: true`, `addLabel?` | Single text input (`multiple: true` allows dynamically adding/removing unlimited text entries), sent via `submit_text` (or queued offline). |
 | `'multi_text'` | `id`, `fields: [label1, label2, ...]` | Multiple labeled text inputs combined into one text submission. |
-| `'photo'` | `id`, `label`, `multiple?: true` | In-app compressed JPEG photo stored in IndexedDB (`multiple: true` allows unlimited photos). |
-| `'video'` | `id`, `label`, `maxSeconds?`, `multiple?: true` | In-app low-bitrate video (`MediaRecorder`) stored in IndexedDB (`multiple: true` allows unlimited clips). |
-| `'media'` | `id`, `label`, `maxSeconds?` | Shows both **📸 Přidat fotku** and **🎥 Přidat video** buttons for an unlimited mix of photos and videos. |
+| `'photo'` | `id`, `label`, `multiple?: true` | In-app compressed JPEG photo or existing image picked from device, stored in IndexedDB (`multiple: true` allows unlimited photos). |
+| `'video'` | `id`, `label`, `maxSeconds?`, `multiple?: true` | In-app low-bitrate video (`MediaRecorder`) or existing video picked from device, stored in IndexedDB (`multiple: true` allows unlimited clips). |
+| `'audio'` | `id`, `label`, `maxSeconds?`, `multiple?: true` | In-app audio recording or existing audio file picked from device, stored in IndexedDB (`multiple: true` allows unlimited clips). |
+| `'media'` | `id`, `label`, `maxSeconds?` | Shows **📸 Přidat fotku**, **🎥 Přidat video**, **🎙️ Přidat audio**, and **📁 Vybrat ze zařízení** buttons for an unlimited mix of media. |
 
 ### 3. Global Configuration (`config.js`)
 Edit `window.APP_CONFIG` in `config.js` to point `APPS_SCRIPT_URL` to your deployed Google Apps Script Web App (`.../exec`), choose the default game, and tune ping interval or media compression defaults:

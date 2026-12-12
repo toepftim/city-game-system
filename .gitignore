@@ -1,0 +1,9 @@
+# Lokální generátor novin (obsahuje přihlašovací údaje, stažená média a vygenerovaná HTML)
+noviny/
+
+# Python & OS
+__pycache__/
+*.py[cod]
+.venv/
+.DS_Store
+Thumbs.db

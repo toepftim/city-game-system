@@ -329,6 +329,13 @@
     return url;
   }
 
+  function saveDraftValue(taskId, inputId, value) {
+    savedAnswers[taskId] = { ...(savedAnswers[taskId] || {}), [inputId]: value };
+    try {
+      localStorage.setItem(LS_ANSWERS_KEY, JSON.stringify(savedAnswers));
+    } catch (_) {}
+  }
+
   async function renderTasks() {
     const container = document.getElementById('tasksContainer');
     revokeActiveObjectUrls();
@@ -375,8 +382,7 @@
 
           const syncDraft = () => {
             const vals = Array.from(listEl.querySelectorAll('input')).map(el => el.value);
-            savedAnswers[task.id] = { ...(savedAnswers[task.id] || {}), [inp.id]: vals };
-            localStorage.setItem(LS_ANSWERS_KEY, JSON.stringify(savedAnswers));
+            saveDraftValue(task.id, inp.id, vals);
           };
 
           const updateRemoveButtons = () => {
@@ -397,6 +403,7 @@
             const inputEl = row.querySelector('input');
             const rmBtn = row.querySelector('button[data-action="remove-text-row"]');
             inputEl.addEventListener('input', syncDraft);
+            inputEl.addEventListener('change', syncDraft);
             rmBtn.addEventListener('click', () => {
               row.remove();
               updateRemoveButtons();
@@ -420,7 +427,11 @@
             <label>${escapeHtml(inp.label || 'Odpověď')}</label>
             <input type="text" data-input-id="${inp.id}" placeholder="${escapeHtml(inp.placeholder || '')}" value="${escapeHtml(val)}" />
           `;
-          textInputs.push({ inp, el: block.querySelector('input') });
+          const inputEl = block.querySelector('input');
+          const syncTextDraft = () => saveDraftValue(task.id, inp.id, inputEl.value);
+          inputEl.addEventListener('input', syncTextDraft);
+          inputEl.addEventListener('change', syncTextDraft);
+          textInputs.push({ inp, el: inputEl });
         } else if (inp.type === 'multi_text') {
           const vals = taskState[inp.id] || [];
           const fieldsHtml = (inp.fields || []).map((fieldLabel, idx) => `
@@ -428,7 +439,13 @@
             <input type="text" data-multi-idx="${idx}" value="${escapeHtml(vals[idx] || '')}" />
           `).join('');
           block.innerHTML = fieldsHtml;
-          textInputs.push({ inp, els: Array.from(block.querySelectorAll('input')) });
+          const els = Array.from(block.querySelectorAll('input'));
+          const syncMultiDraft = () => saveDraftValue(task.id, inp.id, els.map(el => el.value));
+          els.forEach(el => {
+            el.addEventListener('input', syncMultiDraft);
+            el.addEventListener('change', syncMultiDraft);
+          });
+          textInputs.push({ inp, els });
         } else if (inp.type === 'photo' || inp.type === 'video' || inp.type === 'audio' || inp.type === 'media') {
           const isMulti = Boolean(inp.multiple || inp.type === 'media');
           const matchingMedia = allMedia.filter(
@@ -440,14 +457,18 @@
                  <button type="button" class="secondary" data-mode="photo">📸 Přidat fotku</button>
                  <button type="button" class="secondary" data-mode="video">🎥 Přidat video</button>
                  <button type="button" class="secondary" data-mode="audio">🎙️ Přidat audio</button>
+                 <button type="button" class="secondary" data-action="pick-device-file">📁 Vybrat ze zařízení</button>
                </div>`
-            : `<button type="button" class="secondary" data-mode="${inp.type}">
-                 ${inp.type === 'photo'
-                   ? (isMulti ? '📸 Přidat fotku' : '📸 Vyfotit v aplikaci')
-                   : inp.type === 'video'
-                     ? (isMulti ? '🎥 Přidat video' : '🎥 Natočit video v aplikaci')
-                     : (isMulti ? '🎙️ Přidat audio' : '🎙️ Nahrát audio v aplikaci')}
-               </button>`;
+            : `<div style="display:flex; gap:8px; flex-wrap:wrap;">
+                 <button type="button" class="secondary" data-mode="${inp.type}">
+                   ${inp.type === 'photo'
+                     ? (isMulti ? '📸 Přidat fotku' : '📸 Vyfotit v aplikaci')
+                     : inp.type === 'video'
+                       ? (isMulti ? '🎥 Přidat video' : '🎥 Natočit video v aplikaci')
+                       : (isMulti ? '🎙️ Přidat audio' : '🎙️ Nahrát audio v aplikaci')}
+                 </button>
+                 <button type="button" class="secondary" data-action="pick-device-file">📁 Vybrat ze zařízení</button>
+               </div>`;
 
           const defaultLabel = inp.type === 'photo'
             ? 'Fotografie'
@@ -468,6 +489,13 @@
               openCameraModal(task, inp, btn.dataset.mode);
             });
           });
+
+          const pickBtn = block.querySelector('button[data-action="pick-device-file"]');
+          if (pickBtn) {
+            pickBtn.addEventListener('click', () => {
+              openDeviceFilePicker(task, inp);
+            });
+          }
 
           const slot = block.querySelector('.media-slot');
           matchingMedia.forEach(item => {
@@ -921,9 +949,96 @@
     cameraDialog.close();
   });
 
-  async function storeCapturedBlob(task, inp, blob, mediaType, ext) {
+  // ==========================================
+  // PICK EXISTING MEDIA FILES FROM DEVICE
+  // ==========================================
+  const deviceMediaInput = document.getElementById('deviceMediaInput');
+  let activeDevicePickContext = null; // { task, inp }
+
+  function detectMediaTypeForFile(inpType, file) {
+    if (inpType === 'photo') return 'FOTO';
+    if (inpType === 'video') return 'VIDEO';
+    if (inpType === 'audio') return 'AUDIO';
+
+    const mime = (file.type || '').toLowerCase();
+    if (mime.startsWith('image/')) return 'FOTO';
+    if (mime.startsWith('audio/')) return 'AUDIO';
+    if (mime.startsWith('video/')) return 'VIDEO';
+
+    const ext = getFileExtension(file.name);
+    if (['jpg', 'jpeg', 'png', 'webp', 'gif', 'heic', 'heif', 'bmp'].includes(ext)) return 'FOTO';
+    if (['mp3', 'm4a', 'wav', 'ogg', 'aac', 'flac', 'opus', 'amr'].includes(ext)) return 'AUDIO';
+    return 'VIDEO';
+  }
+
+  function getFileExtension(fileName) {
+    const clean = String(fileName || '').trim();
+    const dotIdx = clean.lastIndexOf('.');
+    if (dotIdx <= 0 || dotIdx === clean.length - 1) return '';
+    return clean.slice(dotIdx + 1).toLowerCase().replace(/[^a-z0-9]/g, '');
+  }
+
+  function getFallbackExtension(mediaType, mime) {
+    if (mediaType === 'AUDIO') return getAudioExtensionFromMime(mime);
+    const lower = (mime || '').toLowerCase();
+    if (mediaType === 'FOTO') {
+      if (lower.includes('png')) return 'png';
+      if (lower.includes('webp')) return 'webp';
+      if (lower.includes('gif')) return 'gif';
+      if (lower.includes('heic')) return 'heic';
+      return 'jpg';
+    }
+    if (lower.includes('webm')) return 'webm';
+    if (lower.includes('quicktime')) return 'mov';
+    return 'mp4';
+  }
+
+  function openDeviceFilePicker(task, inp) {
+    activeDevicePickContext = { task, inp };
+    const isMulti = Boolean(inp.multiple || inp.type === 'media');
+    if (inp.type === 'photo') {
+      deviceMediaInput.accept = 'image/*';
+    } else if (inp.type === 'video') {
+      deviceMediaInput.accept = 'video/*';
+    } else if (inp.type === 'audio') {
+      deviceMediaInput.accept = 'audio/*';
+    } else {
+      deviceMediaInput.accept = 'image/*,video/*,audio/*';
+    }
+    deviceMediaInput.multiple = isMulti;
+    deviceMediaInput.value = '';
+    deviceMediaInput.click();
+  }
+
+  deviceMediaInput.addEventListener('change', async (e) => {
+    const files = Array.from(e.target.files || []);
+    const ctx = activeDevicePickContext;
+    deviceMediaInput.value = '';
+    if (!files.length || !ctx) return;
+
+    const { task, inp } = ctx;
+    const isMulti = Boolean(inp.multiple || inp.type === 'media');
+    const selectedFiles = isMulti ? files : [files[0]];
     const coords = await getCurrentPositionAsync();
     const battery = await getBatteryLevel();
+
+    for (const file of selectedFiles) {
+      const mediaType = detectMediaTypeForFile(inp.type, file);
+      const ext = getFileExtension(file.name) || getFallbackExtension(mediaType, file.type);
+      await storeCapturedBlob(task, inp, file, mediaType, ext, {
+        skipRender: true,
+        coords,
+        battery
+      });
+    }
+
+    await renderTasks();
+    await updateQueueSummary();
+  });
+
+  async function storeCapturedBlob(task, inp, blob, mediaType, ext, opts = {}) {
+    const coords = opts.coords !== undefined ? opts.coords : await getCurrentPositionAsync();
+    const battery = opts.battery !== undefined ? opts.battery : await getBatteryLevel();
     const isMulti = Boolean(inp.multiple || inp.type === 'media');
     const shortUid = (crypto.randomUUID ? crypto.randomUUID() : Math.random().toString(36).slice(2, 10)).slice(0, 6);
     const id = isMulti ? `${task.id}__${inp.id}__${shortUid}` : `${task.id}__${inp.id}`;
@@ -953,8 +1068,10 @@
       uploaded: false
     });
 
-    await renderTasks();
-    await updateQueueSummary();
+    if (!opts.skipRender) {
+      await renderTasks();
+      await updateQueueSummary();
+    }
   }
 
   // ==========================================
